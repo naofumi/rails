@@ -385,6 +385,107 @@ class TagHelperTest < ActionView::TestCase
                  tag.div(id: "header") { |tag| tag.div(class: "world") { tag.span "hello" } }
   end
 
+  def test_tag_builder_nested_with_multiple_children
+    assert_equal '<div id="header"><span>hello</span><span>world</span></div>',
+                 tag.div(id: "header") { |b|
+                   b << tag.span("hello")
+                   b << tag.span("world")
+                 }
+  end
+
+  def test_tag_builder_nested_conditional_children
+    assert_equal '<div id="header"><span>hello</span><span>world</span></div>',
+                 tag.div(id: "header") { |b|
+                   b << tag.span("hello")
+                   b << tag.span("ignored") if false
+                   b << (nil && tag.span("also ignored"))
+                   b << tag.span("world")
+                 }
+  end
+
+  def test_tag_builder_append_false_renders_false_string
+    assert_equal "<div>false</div>", tag.div { |b| b << false }
+  end
+
+  def test_tag_builder_append_true_and_has_method_precedence
+    assert_equal "<div>true</div>",
+                 tag.div { |b| b << true && tag.span("ignored") }
+    assert_equal "<div><span>included</span></div>",
+                 tag.div { |b| b << (true && tag.span("included")) }
+  end
+
+  def test_tag_builder_append_nil_is_skipped
+    assert_equal "<div></div>", tag.div { |b| b << nil }
+  end
+
+  def test_tag_builder_append_escapes_unsafe_strings
+    assert_equal "<div>&lt;script&gt;</div>", tag.div { |b| b << "<script>" }
+  end
+
+  def test_tag_builder_append_preserves_html_safe_strings
+    assert_equal "<div><b>ok</b></div>", tag.div { |b| b << "<b>ok</b>".html_safe }
+  end
+
+  def test_tag_builder_append_using_yielded_builder_as_buffer
+    assert_equal '<div><span>hello</span><span>world</span></div>',
+                 tag.div { |t|
+                   t << t.span("hello")
+                   t << t.span("world")
+                 }
+  end
+
+  def test_tag_builder_append_without_block_argument
+    assert_equal '<div><span>hello</span><span>world</span></div>',
+                 tag.div {
+                   tag << tag.span("hello")
+                   tag << tag.span("world")
+                 }
+  end
+
+  def test_tag_builder_append_chaining
+    assert_equal '<div><span>a</span><span>b</span></div>',
+                 tag.div { |b| b << tag.span("a") << tag.span("b") }
+  end
+
+  def test_tag_builder_append_with_positional_content_and_block
+    assert_equal "<div>prefix&lt;span&gt;suffix&lt;/span&gt;</div>",
+                 tag.div("prefix") { |b| b << tag.span("suffix") }
+    assert_equal '<div>prefix<span>suffix</span></div>',
+                 tag.div("prefix".html_safe) { |b| b << tag.span("suffix") }
+    assert_equal '<div>prefix<span>suffix</span></div>',
+                 tag.div { |b|
+                   b << "prefix"
+                   b << tag.span("suffix")
+                 }
+  end
+
+  def test_tag_builder_append_mixed_with_concat
+    assert_equal '<div><span>via-append</span><span>via-concat</span></div>',
+                 tag.div { |b|
+                   b << tag.span("via-append")
+                   concat tag.span("via-concat")
+                 }
+  end
+
+  def test_tag_builder_append_mixed_with_erb
+    buffer = render_erb("<%= tag.div do |b| %><% b << tag.span('via-append') %><%= tag.span('via-erb') %><% end %>")
+    assert_dom_equal "<div><span>via-append</span><span>via-erb</span></div>", buffer
+  end
+
+  def test_tag_builder_append_outside_tag_block_in_capture
+    assert_equal "<span>hello</span>", capture { tag << tag.span("hello") }
+  end
+
+  def test_tag_builder_append_outside_tag_block_in_erb
+    buffer = render_erb("<% tag << tag.span('hello') %>")
+    assert_dom_equal "<span>hello</span>", buffer
+  end
+
+  def test_tag_builder_append_without_output_buffer_raises
+    self.output_buffer = nil
+    assert_raises(NoMethodError) { tag << tag.span("hello") }
+  end
+
   def test_content_tag_with_block_in_erb
     buffer = render_erb("<%= content_tag(:div) do %>Hello world!<% end %>")
     assert_dom_equal "<div>Hello world!</div>", buffer

@@ -1,3 +1,7 @@
+*   Add `TagBuilder#<<` so nested `tag` blocks can append multiple children.
+
+    *Naofumi Kagami*
+
 *   Fix memory growing with every `render inline:`.
 
     Each inline template compiled a method with a new name, and Ruby never
