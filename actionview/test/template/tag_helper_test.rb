@@ -393,6 +393,17 @@ class TagHelperTest < ActionView::TestCase
                  }
   end
 
+  def test_tag_builder_append_do_end_without_parentheses
+    assert_equal "<div id=\"header\"><span>hello</span><ul><li>one</li><li>two</li></ul></div>",
+                 tag.div(id: "header") { |t|
+                   t << t.span("hello")
+                   t << t.ul do |ul|
+                     ul << ul.li("one")
+                     ul << ul.li("two")
+                   end
+                 }
+  end
+
   def test_tag_builder_nested_conditional_children
     assert_equal '<div id="header"><span>hello</span><span>world</span></div>',
                  tag.div(id: "header") { |b|

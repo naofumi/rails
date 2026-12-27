@@ -1524,6 +1524,15 @@ module ActionView
 
         # Appends content inside a `tag` block. Returns the builder for
         # chaining. `nil` is skipped; `false` is rendered as `"false"`.
+        #
+        # Unlike `concat`, a following `do ... end` stays with the tag:
+        #
+        # ```
+        # t << t.ul do |ul|
+        #   ul << ul.li("one")
+        #   ul << ul.li("two")
+        # end
+        # ```
         def <<(value)
           @view_context.concat(value)
           self
