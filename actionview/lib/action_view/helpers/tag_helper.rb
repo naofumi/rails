@@ -91,6 +91,16 @@ module ActionView
       # # => <p>The next great American novel starts here.</p>
       # ```
       #
+      # Use `<<` inside a block to append multiple children:
+      #
+      # ```
+      # tag.div(id: "header") do |t|
+      #   t << t.span("hello")
+      #   t << t.span("world")
+      # end
+      # # => <div id="header"><span>hello</span><span>world</span></div>
+      # ```
+      #
       # #### Options
       #
       # Use symbol keyed options to add attributes to the generated tag.
@@ -1510,6 +1520,22 @@ module ActionView
 
         def initialize(view_context) # :nodoc:
           @view_context = view_context
+        end
+
+        # Appends content inside a `tag` block. Returns the builder for
+        # chaining. `nil` is skipped; `false` is rendered as `"false"`.
+        #
+        # Unlike `concat`, a following `do ... end` stays with the tag:
+        #
+        # ```
+        # t << t.ul do |ul|
+        #   ul << ul.li("one")
+        #   ul << ul.li("two")
+        # end
+        # ```
+        def <<(value)
+          @view_context.concat(value)
+          self
         end
 
         # Transforms a Hash into HTML Attributes, ready to be interpolated into

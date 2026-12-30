@@ -1,3 +1,21 @@
+*   Add `TagBuilder#<<` so nested `tag` blocks can append multiple children.
+
+    ```ruby
+    tag.div(id: "header") do |t|
+      t << t.span("hello")
+      t << t.ul do |ul|
+        ul << ul.li("one")
+        ul << ul.li("two")
+      end
+    end
+    # => <div id="header"><span>hello</span><ul><li>one</li><li>two</li></ul></div>
+    ```
+
+    Unlike `concat`, a following `do ... end` stays with the tag
+    (`concat t.ul do ... end` would pass the block to `concat`).
+
+    *Naofumi Kagami*
+
 *   Fix memory growing with every `render inline:`.
 
     Each inline template compiled a method with a new name, and Ruby never
